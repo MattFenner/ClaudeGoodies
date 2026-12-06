@@ -5,6 +5,8 @@ import type { AskAnswer, AskQuestion } from '../types'
 
 const TOOL = 'ask'
 const FULL_TOOL = 'mcp__ask-plus__ask'
+// The short prompt Submit sends to start the turn that reads the answers; its row is hidden.
+const SUBMITTED_TEXT = 'Answered the questions.'
 const MAX_QUESTIONS = 10
 const MIN_OPTIONS = 2
 const MAX_OPTIONS = 12
@@ -156,6 +158,18 @@ export const register: Register = on => {
     }
   })
 
+  // Hides the short prompt Submit sends: the answers reach the model through their own row,
+  // and the prompt only starts the turn. Only the drawing changes, not what the model reads.
+  on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
+    const { origin, text } = e.props
+    if (origin.kind !== 'plugin' || origin.name !== 'ask-plus' || text !== SUBMITTED_TEXT) {
+      return next(e)
+    }
+    const { Box } = $.ui.resolve(e)
+
+    return <Box />
+  })
+
   // The form, drawn under the tool call's own row until it is submitted or cancelled.
   on('ui.render', { component: 'ToolUse' }, async ($, e, next) => {
     const row = await next(e)
@@ -189,7 +203,7 @@ export const register: Register = on => {
           content: [{ type: 'text', text: formatAnswers(latest.questions, latest.answers) }],
         },
       })
-      await $.prompt.submit({ text: 'Answered the questions.', asUser: true })
+      await $.prompt.submit({ text: SUBMITTED_TEXT, asUser: true })
     }
 
     const pick = async (label: string) => {

@@ -1,4 +1,4 @@
-import type { On } from 'claude-code'
+import type { On, PromptOrigin } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 
@@ -122,8 +122,8 @@ test('ask_UserAnswersInline_SendsAnswersAsPrompt', async ($, on) => {
   await ui.input({ key: 'other-2', text: 'something else' })
   await ui.press({ key: 'submit' })
 
-  expect(sent).toHaveLength(1)
-  expect(sent[0]?.text).toBe('Answered the questions.')
+  // The turn is started by a short prompt; the answers travel in their own row.
+  expect(sent.map(s => s.text)).toEqual(['Answered the questions.'])
   // The answers go in a row of their own, ahead of the short prompt.
   const rows = session.appended()
   expect(rows).toHaveLength(1)
@@ -133,6 +133,37 @@ test('ask_UserAnswersInline_SendsAnswersAsPrompt', async ($, on) => {
   // The form is gone once submitted.
   expect(await ui.find({ key: 'opt-0-0' })).toBeUndefined()
   await ui.unmount()
+})
+
+/** The prompt row as the transcript asks the plugins for it. */
+const promptRow = (origin: PromptOrigin, text: string) =>
+  ({
+    plugin: 'ask-plus',
+    component: 'UserMessage',
+    requestId: 'row_prompt',
+    props: { text, origin, isExpanded: false },
+  }) as const
+
+test('render_SubmittedPrompt_DrawsNothing', async ($, on) => {
+  engineRow(on)
+  const row = promptRow({ kind: 'plugin', name: 'ask-plus', asUser: true }, 'Answered the questions.')
+
+  const ui = await $.ui.mount({ ...row, surface: 'desktop' })
+
+  expect(await ui.find({ type: 'Text' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('render_OtherPrompts_LeftAlone', async ($, on) => {
+  engineRow(on)
+  const typed = promptRow({ kind: 'composer' }, 'Answered the questions.')
+  const other = promptRow({ kind: 'plugin', name: 'ask-plus', asUser: true }, 'Something else.')
+
+  for (const row of [typed, other]) {
+    const ui = await $.ui.mount({ ...row, surface: 'desktop' })
+    expect((await ui.find({ type: 'Text', text: /engine row/ }))?.text).toBe('engine row')
+    await ui.unmount()
+  }
 })
 
 test('ask_UserCancels_RemovesFormAndSendsNothing', async ($, on) => {
