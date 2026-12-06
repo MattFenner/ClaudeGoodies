@@ -90,12 +90,13 @@ test('formatAnswers_MixedAnswers_ListsEachQuestion', () => {
   )
 })
 
-test('ask_Called_ReturnsAtOnceAndTellsModelToWait', async ($, on) => {
+test('ask_Called_ReturnsAtOnceAndEndsTurn', async ($, on) => {
   const { ran } = await startAsk($, on)
 
   expect(ran).toEqual({
     result:
-      'The 6 questions are shown to the user in a form. Their answers will arrive as their next message. End your turn now and wait for them.',
+      'An interactive form with 6 questions is now shown to the user. Their answers will arrive as the user submits them.',
+    isEnd: true,
   })
 })
 
@@ -144,13 +145,14 @@ const promptRow = (origin: PromptOrigin, text: string) =>
     props: { text, origin, isExpanded: false },
   }) as const
 
-test('render_SubmittedPrompt_DrawsNothing', async ($, on) => {
+test('render_SubmittedPrompt_DrawsShortNote', async ($, on) => {
   engineRow(on)
   const row = promptRow({ kind: 'plugin', name: 'ask-plus', asUser: true }, 'Answered the questions.')
 
   const ui = await $.ui.mount({ ...row, surface: 'desktop' })
 
-  expect(await ui.find({ type: 'Text' })).toBeUndefined()
+  expect((await ui.find({ type: 'Text' }))?.text).toBe('The user submitted their answers.')
+  expect(await ui.find({ type: 'Text', text: /engine row/ })).toBeUndefined()
   await ui.unmount()
 })
 
