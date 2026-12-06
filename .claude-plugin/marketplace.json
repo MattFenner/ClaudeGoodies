@@ -8,6 +8,11 @@
       "name": "todo",
       "source": "./plugins/todo",
       "description": "A persistent todo list. Invoke with /todo. Shows as a UI panel in the right sidebar."
+    },
+    {
+      "name": "ask-plus",
+      "source": "./plugins/ask-plus",
+      "description": "An extended ask tool: up to 10 questions with up to 12 options each, answered in a form under the tool call."
     }
   ],
   "description": "Claude plugins and other goodies by Matt Fenner"

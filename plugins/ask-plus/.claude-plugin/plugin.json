@@ -1,0 +1,7 @@
+{
+  "name": "ask-plus",
+  "version": "0.1.0",
+  "author": { "name": "Matt Fenner" },
+  "description": "An extended ask tool: up to 10 questions with up to 12 options each, answered in a form under the tool call.",
+  "types": "./types/index.d.ts"
+}
